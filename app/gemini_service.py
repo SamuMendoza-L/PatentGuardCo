@@ -1,5 +1,6 @@
 import os
 import json
+from app.config import GEMINI_API_KEY
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 from google import genai
@@ -25,10 +26,9 @@ class GeminiServiceError(Exception):
 
 def _get_client() -> genai.Client:
     """Inicializa el cliente oficial de Gemini comprobando la API Key en las variables de entorno."""
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
+    if not GEMINI_API_KEY:
         raise GeminiServiceError("La variable de entorno 'GEMINI_API_KEY' no está configurada.")
-    return genai.Client(api_key=api_key)
+    return genai.Client(api_key=GEMINI_API_KEY)
 
 
 def evaluar_disputa_con_gemini(
