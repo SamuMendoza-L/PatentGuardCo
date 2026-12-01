@@ -160,9 +160,9 @@ async def analizar_conflicto_patente(payload: ConflictAnalysisRequest):
                 inconsistencias_tecnicas=inconsistencias_unificadas,
                 inventores_reclamantes=payload.inventores_reclamantes
             )
-        except GeminiServiceError:
-            logger.error("La evaluación ética con Gemini no está disponible temporalmente.")
-            limitaciones.append("Evaluación ética con Gemini no disponible temporalmente.")
+        except GeminiServiceError as exc:
+            logger.error("Error detallado de Gemini: %s", exc)
+            limitaciones.append(f"Evaluación ética con Gemini no disponible: {exc}")
 
     status_code = "success" if registros_encontrados and (evaluacion_gemini or evaluacion_jev) else "partial_success"
     tiempo_procesamiento_ms = round((perf_counter() - inicio_procesamiento) * 1000, 2)

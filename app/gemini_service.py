@@ -28,7 +28,7 @@ def _get_client() -> genai.Client:
     """Inicializa el cliente oficial de Gemini comprobando la API Key en las variables de entorno."""
     if not GEMINI_API_KEY:
         raise GeminiServiceError("La variable de entorno 'GEMINI_API_KEY' no está configurada.")
-    return genai.Client(api_key=GEMINI_API_KEY)
+    return genai.Client(api_key=GEMINI_API_KEY) 
 
 
 def evaluar_disputa_con_gemini(
