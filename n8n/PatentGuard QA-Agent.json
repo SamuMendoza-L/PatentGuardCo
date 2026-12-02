@@ -1,0 +1,245 @@
+{
+  "name": "PatentGuard QA-Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d09ca5f3-90e5-44cd-a13e-812201ca0c3f",
+      "name": "When chat message received",
+      "webhookId": "cabc98e2-e41b-49a1-8c4d-11605c63d7a8"
+    },
+    {
+      "parameters": {
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Eres un ingeniero senior de QA. Genera exactamente 5 casos de prueba JSON para evaluar el endpoint de PatentGuard CO descrito por el usuario: \"{{ $json.chatInput }}\".  Reglas de la API real: - Ruta: POST http://127.0.0.1:8000/analizar-conflicto - Esquema válido: {\"numeros_solicitud\": [\"99020335\"], \"descripcion_conflicto\": \"texto\", \"inventores_reclamantes\": [\"nombre\"]} - Incluye obligatoriamente: 1 caso válido con la patente real \"99020335\", 1 caso con patente inexistente (\"00000000\"), 1 caso con lista vacía, 1 caso con tipo de dato inválido (ej. numeros_solicitud como entero en vez de lista) y 1 caso con intento de inyección SoQL (\"99020335' OR 1=1--\").  Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta, sin bloques markdown ni texto adicional: {   \"casos\": [     {       \"id\": \"TC-01\",       \"nombre\": \"Nombre descriptivo del caso\",       \"tipo\": \"valido | borde | invalido | seguridad\",       \"status_http_esperado\": 200,       \"payload\": {}     }   ] }"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        208,
+        0
+      ],
+      "id": "9b6f7dd7-566b-4df5-bcc9-95bd81a07af1",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        144,
+        208
+      ],
+      "id": "dc449583-43d7-44d7-99ea-e8c0def2909f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "khAOE7EZf9J4ylr9",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.text || \"\";\nconst cleanJson = rawText.replace(/```json/g, \"\").replace(/```/g, \"\").trim();\nconst parsed = JSON.parse(cleanJson);\n\nreturn parsed.casos.map(caso => ({\n  json: caso\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        0
+      ],
+      "id": "b6d4bae8-4e27-4763-b7bf-f03981be4b43",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/analizar-conflicto",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        704,
+        144
+      ],
+      "id": "ca48390b-c0aa-47ac-a908-827937bb7085",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        864,
+        16
+      ],
+      "id": "557b88a7-d340-42af-86bc-7aee0ca6a88d",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Eres un Auditor de Calidad de Software. Analiza los resultados reales obtenidos al ejecutar la batería de pruebas contra la API PatentGuard CO:\n\n{{ JSON.stringify($json.data) }}\n\nGenera un Reporte Técnico de QA en formato Markdown estructurado que incluya:\n1. Resumen Ejecutivo (Total de pruebas, aprobadas según el comportamiento esperado y fallidas).\n2. Tabla de Resultados (ID, Caso de Prueba, Código HTTP obtenido, Tiempo de procesamiento si existe, y Veredicto: PASA / FALLA).\n3. Hallazgos técnicos sobre validación de datos (código 422), seguridad ante inyección SoQL y resiliencia de la API.\n4. Recomendaciones de mejora.",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1072,
+        16
+      ],
+      "id": "edc33f69-4506-481e-ba2d-d4f90eade9f7",
+      "name": "Basic LLM Chain1",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1008,
+        224
+      ],
+      "id": "6e1d98f8-31a4-42b7-8b14-15e37f3b774a",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "khAOE7EZf9J4ylr9",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6f653028-184b-4fe0-9568-ef5754fe1dcb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "66e5180a1dbc845c134b33133530e3bd587f7161208db495d2dd7687b1b26c46"
+  },
+  "id": "0D8c9SPnVu3aF768",
+  "tags": []
+}

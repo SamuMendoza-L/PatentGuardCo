@@ -1,6 +1,6 @@
 import os
 import json
-from app.config import GEMINI_API_KEY
+from app.config import GEMINI_API_KEY, GEMINI_MODEL
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 from google import genai
@@ -26,9 +26,10 @@ class GeminiServiceError(Exception):
 
 def _get_client() -> genai.Client:
     """Inicializa el cliente oficial de Gemini comprobando la API Key en las variables de entorno."""
-    if not GEMINI_API_KEY:
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
         raise GeminiServiceError("La variable de entorno 'GEMINI_API_KEY' no está configurada.")
-    return genai.Client(api_key=GEMINI_API_KEY) 
+    return genai.Client(api_key=api_key)
 
 
 def evaluar_disputa_con_gemini(
@@ -64,14 +65,58 @@ def evaluar_disputa_con_gemini(
     """
 
     try:
+        schema_limpio = {
+            "type": "object",
+            "properties": {
+                "resumen": {"type": "string"},
+                "hechos_verificados": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                },
+                "inconsistencias": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                },
+                "informacion_faltante": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                },
+                "analisis_etico": {
+                    "type": "object",
+                    "properties": {
+                        "riesgo_etico": {"type": "string"},
+                        "autoria_vs_lucro": {"type": "string"},
+                        "descargo_legal": {"type": "string"}
+                    },
+                    "required": [
+                        "riesgo_etico",
+                        "autoria_vs_lucro",
+                        "descargo_legal"
+                    ]
+                },
+                "recomendaciones": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                }
+            },
+            "required": [
+                "resumen",
+                "hechos_verificados",
+                "inconsistencias",
+                "informacion_faltante",
+                "analisis_etico",
+                "recomendaciones"
+            ]
+        }
+
         config = types.GenerateContentConfig(
             response_mime_type="application/json",
-            response_schema=DisputeAnalysisSchema,
+            response_schema=schema_limpio,
             temperature=0.2,
         )
 
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=GEMINI_MODEL,
             contents=prompt,
             config=config,
         )
